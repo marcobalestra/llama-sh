@@ -1,6 +1,6 @@
 #!/bin/bash
 
-THIS_SCRIPT_VERSION="v1.5"
+THIS_SCRIPT_VERSION="v1.6"
 THIS_SCRIPT_SOURCE="${BASH_SOURCE[0]}"
 while [[ -L "$THIS_SCRIPT_SOURCE" ]]; do
 	DIR="$(cd -P "$(dirname "$THIS_SCRIPT_SOURCE")" && pwd)"
@@ -1120,6 +1120,10 @@ get_available_ram_mb() {
 	fi
 }
 
+add_extra_once() {
+	[[ " ${extra[*]} " == *" $1 "* ]] || extra+=("$1")
+}
+
 resolve_model_preset() {
 	local name
 	name=$(basename "$MODEL")
@@ -1204,7 +1208,8 @@ resolve_model_preset() {
 			if (( headroom_mb >= 3000 )); then
 				extra+=(--reasoning-budget 4096)
 			else
-				extra+=(--reasoning-budget 2048 --no-reasoning-preserve)
+				extra+=(--reasoning-budget 2048)
+				add_extra_once --no-reasoning-preserve
 			fi
 			;;
 	esac
@@ -1224,9 +1229,14 @@ resolve_model_preset() {
 			(( headroom_mb >= 1024 && ctx < 24576 )) && ctx=24576
 			;;
 		*Inkling*)
-			extra+=(--load-mode none  --no-reasoning-preserve)
+			extra+=(--load-mode none)
+			add_extra_once --no-reasoning-preserve
 			;;
 	esac
+
+	if [[ "$reasoning" == "off" ]]; then
+		add_extra_once --no-reasoning-preserve
+	fi
 
 	MODEL_SUMMARY="ctx: $ctx | kv: $cache_k/$cache_v | batch: $batch/$ubatch | reasoning: $reasoning | RAM: ${avail_mb}/${total_mb}MB"
 
